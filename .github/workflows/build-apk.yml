@@ -10,6 +10,9 @@ on:
       - 'capacitor.config.json'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -95,3 +98,17 @@ jobs:
           name: Daily-Hisab-Sheet-APK
           path: Daily-Hisab-Sheet.apk
           retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Daily Cost and Profit Sheet v1.0.0
+          body: |
+            Android APK for **Daily Cost and Profit Sheet** (31-row, 4-column editable register).
+            - Live Web Link: https://hisab-sheet.cloud.run
+            - Proper mobile top status bar & bottom navigation bar safe areas
+            - Created by Jahagir (+9779800961009)
+          files: Daily-Hisab-Sheet.apk
+          draft: false
+          prerelease: false
