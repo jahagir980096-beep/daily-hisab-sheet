@@ -1,0 +1,12 @@
+{
+  "name": "daily-hisab-sheet",
+  "version": "1.0.0",
+  "description": "Editable 31-row Daily Cost & Profit Sheet with WhatsApp Share and 1-page A4 PDF/Print",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
