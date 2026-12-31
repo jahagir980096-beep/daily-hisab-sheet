@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Daily Cost &amp; Profit Sheet (31 Lines)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 6mm 8mm 6mm 8mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      padding: 16px 12px 32px;
+      line-height: 1.3;
+    }
+
+    .container {
+      max-width: 794px;
+      margin: 0 auto;
+    }
+
+    /* Action Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      flex: 1 1 auto;
+      min-width: 118px;
+      text-decoration: none;
+    }
+
+    .btn:hover { background: #f9fafb; }
+    .btn:active { opacity: 0.85; }
+
+    .btn-whatsapp {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .btn-whatsapp:hover { background: #15803d; }
+
+    .btn-print {
+      background: #111827;
+      border-color: #111827;
+      color: #ffffff;
+    }
+    .btn-print:hover { background: #1f2937; }
+
+    .btn-clear {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+      flex: 0 1 auto;
+      min-width: 82px;
+    }
+    .btn-clear:hover { background: #fee2e2; }
+
+    .month-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .month-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .month-picker {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      flex: 1 1 140px;
+      min-width: 130px;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      min-width: auto;
+      flex: 0 1 auto;
+    }
+
+    .btn-month {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+    .btn-month:hover { background: #dbeafe; }
+
+    .toast {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 13px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .toast.show { display: block; }
+
+    /* A4 Sheet Card */
+    .sheet {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #111827;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #374151;
+    }
+
+    .inline-input {
+      border: none;
+      border-bottom: 1px solid #6b7280;
+      background: transparent;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 2px 4px;
+      outline: none;
+      width: 130px;
+    }
+    .inline-input:focus {
+      border-bottom: 2px solid #111827;
+      background: #f9fafb;
+    }
+
+    /* Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    thead th {
+      background: #f3f4f6;
+      border: 1.5px solid #111827;
+      padding: 7px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      color: #111827;
+      letter-spacing: 0.02em;
+    }
+
+    tbody td {
+      border: 1px solid #374151;
+      border-left: 1.5px solid #111827;
+      border-right: 1.5px solid #111827;
+      height: 29px;
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    .col-date { width: 25%; }
+    .col-sell { width: 26%; }
+    .col-cost { width: 24%; }
+    .col-profit { width: 25%; }
+
+    .cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: #111827;
+      padding: 3px 10px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell-input:focus {
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1.5px #2563eb;
+    }
+
+    .cell-date { text-align: center; }
+    .cell-num { text-align: right; }
+
+    tfoot td {
+      background: #f3f4f6;
+      border: 1.5px solid #111827;
+      border-top: 2px solid #111827;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .total-label {
+      text-align: center;
+      letter-spacing: 0.06em;
+    }
+
+    .total-val {
+      text-align: right;
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    .shop-input {
+      width: 200px;
+    }
+
+    .helper-bar {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #2563eb;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 520px) {
+      body { padding: 10px 8px 24px; }
+      .sheet { padding: 12px 10px; }
+      .header-left h1 { font-size: 17px; }
+      .cell-input { font-size: 13px; padding: 3px 6px; }
+      .shop-input { width: 150px; }
+    }
+
+    /* Print / Save PDF: Guaranteed 1-Page A4 Layout (iPhone Safari + Android + Desktop) */
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .sheet {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      .table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+      }
+      .header {
+        padding-bottom: 3px !important;
+        margin-bottom: 4px !important;
+        flex-wrap: nowrap !important;
+      }
+      .header-left h1 {
+        font-size: 14pt !important;
+        line-height: 1.1 !important;
+      }
+      .header-right {
+        font-size: 9pt !important;
+        white-space: nowrap !important;
+      }
+      thead th {
+        height: 22px !important;
+        max-height: 22px !important;
+        padding: 2px 6px !important;
+        font-size: 10pt !important;
+        line-height: 1.1 !important;
+      }
+      tbody tr {
+        height: 20px !important;
+        max-height: 20px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      tbody td {
+        height: 20px !important;
+        max-height: 20px !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+        overflow: hidden !important;
+      }
+      .cell-input {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        display: block !important;
+        width: 100% !important;
+        height: 19px !important;
+        min-height: 0 !important;
+        max-height: 19px !important;
+        font-size: 9pt !important;
+        line-height: 19px !important;
+        padding: 0 6px !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      .inline-input {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        border: none !important;
+        border-bottom: 1px solid #6b7280 !important;
+        border-radius: 0 !important;
+        font-size: 9pt !important;
+        line-height: 1.1 !important;
+        background: transparent !important;
+        padding: 0 2px !important;
+        margin: 0 !important;
+        height: 16px !important;
+        min-height: 0 !important;
+      }
+      tfoot td {
+        height: 24px !important;
+        max-height: 24px !important;
+        padding: 2px 6px !important;
+        font-size: 10pt !important;
+        line-height: 1.1 !important;
+      }
+      .footer-note {
+        margin-top: 4px !important;
+        font-size: 8pt !important;
+        line-height: 1.2 !important;
+        flex-wrap: nowrap !important;
+      }
+      .footer-note a {
+        color: #4b5563 !important;
+        text-decoration: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Toolbar -->
+    <div class="toolbar no-print">
+      <div class="btn-group">
+        <button id="whatsappBtn" type="button" class="btn btn-whatsapp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.23c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.3-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.15.46.12.63-.07.17-.2.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.68.79 1.97.94.29.15.48.22.55.34.08.12.08.7-.16 1.38z"/></svg>
+          WhatsApp Share
+        </button>
+
+        <button id="printBtn" type="button" class="btn btn-print">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / Save PDF
+        </button>
+
+        <button id="saveImgBtn" type="button" class="btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Save Photo
+        </button>
+
+        <button id="copyLinkBtn" type="button" class="btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Copy Link
+        </button>
+
+        <button id="clearBtn" type="button" class="btn btn-clear">
+          Clear
+        </button>
+      </div>
+
+      <div class="month-bar">
+        <span class="month-label">Select Month:</span>
+        <input id="monthPicker" type="month" class="month-picker" aria-label="Select Month" />
+        <button id="thisMonthBtn" type="button" class="btn btn-sm btn-month">This Month</button>
+        <button id="nextMonthBtn" type="button" class="btn btn-sm">Next Month</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast no-print"></div>
+
+    <!-- Printable 1-Page 31-Row Sheet -->
+    <div class="sheet">
+      <div class="header">
+        <div class="header-left">
+          <h1>Daily Cost and Profit Sheet</h1>
+        </div>
+        <div class="header-right">
+          <span>Month / Year:</span>
+          <input id="monthInput" type="text" class="inline-input" placeholder="e.g. Dec 2026" />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-date">Date</th>
+              <th class="col-sell">Total / Sell<br><span style="font-size:11px;font-weight:600;color:#4b5563;">(Today)</span></th>
+              <th class="col-cost">Cost</th>
+              <th class="col-profit">Profit</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+          <tfoot>
+            <tr>
+              <td class="total-label">TOTAL</td>
+              <td id="totalSell" class="total-val">0</td>
+              <td id="totalCost" class="total-val">0</td>
+              <td id="totalProfit" class="total-val">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="footer-note">
+        <div>
+          <span>Shop / Name:</span>
+          <input id="shopInput" type="text" class="inline-input shop-input" placeholder="Write name..." />
+        </div>
+        <span>Created by <strong>Jahagir</strong> &middot; +9779800961009</span>
+      </div>
+    </div>
+
+    <div class="helper-bar no-print">
+      <span>Edit directly &middot; Profit auto-calculates (Sell &minus; Cost)</span>
+      <button id="sampleBtn" type="button" class="link-btn">Load photo sample (3 rows)</button>
+    </div>
+  </div>
+
+  <script>
+    const ROWS = 31;
+    const STORAGE_KEY = 'daily_hisab_31_v2';
+
+    const SAMPLE_DATA = {
+      month: 'Dec 2026',
+      shop: '',
+      rows: [
+        { date: '01/12/26', sell: '500', cost: '150', profit: '350' },
+        { date: '02/12/26', sell: '115', cost: '90', profit: '25' },
+        { date: '03/12/26', sell: '50', cost: '', profit: '50' }
+      ]
+    };
+
+    const monthInput = document.getElementById('monthInput');
+    const shopInput = document.getElementById('shopInput');
+    const sheetBody = document.getElementById('sheetBody');
+    const totalSellEl = document.getElementById('totalSell');
+    const totalCostEl = document.getElementById('totalCost');
+    const totalProfitEl = document.getElementById('totalProfit');
+    const toastEl = document.getElementById('toast');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let state = loadInitialState();
+    let clearConfirmTimer = null;
+    let toastTimer = null;
+
+    function emptyRows() {
+      return Array.from({ length: ROWS }, () => ({ date: '', sell: '', cost: '', profit: '' }));
+    }
+
+    function normalizeState(raw) {
+      const rows = emptyRows();
+      if (raw && Array.isArray(raw.rows)) {
+        for (let i = 0; i < Math.min(ROWS, raw.rows.length); i++) {
+          const r = raw.rows[i] || {};
+          rows[i] = {
+            date: String(r.date ?? ''),
+            sell: String(r.sell ?? ''),
+            cost: String(r.cost ?? ''),
+            profit: String(r.profit ?? '')
+          };
+        }
+      }
+      return {
+        month: String((raw && raw.month) || ''),
+        shop: String((raw && raw.shop) || ''),
+        rows
+      };
+    }
+
+    function decodeHashState() {
+      try {
+        const hash = window.location.hash || '';
+        if (!hash.startsWith('#d=')) return null;
+        const b64 = decodeURIComponent(hash.slice(3));
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const json = new TextDecoder().decode(bytes);
+        return normalizeState(JSON.parse(json));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function encodeShareUrl() {
+      const compactRows = [];
+      let lastNonEmpty = -1;
+      state.rows.forEach((r, idx) => {
+        if (r.date.trim() || r.sell.trim() || r.cost.trim() || r.profit.trim()) {
+          lastNonEmpty = idx;
+        }
+      });
+      for (let i = 0; i <= lastNonEmpty; i++) {
+        compactRows.push(state.rows[i]);
+      }
+      const payload = {
+        month: state.month,
+        shop: state.shop,
+        rows: compactRows
+      };
+      const json = JSON.stringify(payload);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => (bin += String.fromCharCode(b)));
+      const b64 = encodeURIComponent(btoa(bin));
+      const base = window.location.origin + window.location.pathname;
+      return lastNonEmpty >= 0 || state.month || state.shop ? `${base}#d=${b64}` : base;
+    }
+
+    function loadInitialState() {
+      const fromHash = decodeHashState();
+      if (fromHash) {
+        saveLocal(fromHash);
+        return fromHash;
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+      return normalizeState(SAMPLE_DATA);
+    }
+
+    function saveLocal(s = state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function parseNum(v) {
+      const cleaned = String(v || '').replace(/,/g, '').trim();
+      if (!cleaned || cleaned === '-') return 0;
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatTotal(n) {
+      if (!n) return '0';
+      return Number.isInteger(n)
+        ? n.toLocaleString('en-US')
+        : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateTotals() {
+      let s = 0;
+      let c = 0;
+      let p = 0;
+      state.rows.forEach(r => {
+        s += parseNum(r.sell);
+        c += parseNum(r.cost);
+        p += parseNum(r.profit);
+      });
+      totalSellEl.textContent = formatTotal(s);
+      totalCostEl.textContent = formatTotal(c);
+      totalProfitEl.textContent = formatTotal(p);
+      return { totalSell: s, totalCost: c, totalProfit: p };
+    }
+
+    function autoCalcRowProfit(rowIndex) {
+      const r = state.rows[rowIndex];
+      const hasSell = r.sell.trim() !== '';
+      const hasCost = r.cost.trim() !== '' && r.cost.trim() !== '-';
+      const profitEl = sheetBody.querySelector(`input[data-row="${rowIndex}"][data-field="profit"]`);
+      if (!hasSell && !hasCost) {
+        r.profit = '';
+        if (profitEl) profitEl.value = '';
+        return;
+      }
+      const val = parseNum(r.sell) - parseNum(r.cost);
+      const formatted = Number.isInteger(val) ? String(val) : val.toFixed(2);
+      r.profit = formatted;
+      if (profitEl) profitEl.value = formatted;
+    }
+
+    function getNextDateString(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+
+      const pad2 = n => String(n).padStart(2, '0');
+
+      // DD/MM/YY, DD/MM/YYYY, DD-MM-YY, DD-MM-YYYY
+      let m = s.match(/^(\d{1,2})([\/\-])(\d{1,2})\2(\d{2}|\d{4})$/);
+      if (m) {
+        const day = parseInt(m[1], 10);
+        const sep = m[2];
+        const month = parseInt(m[3], 10);
+        const yrStr = m[4];
+        const year = yrStr.length === 2 ? 2000 + parseInt(yrStr, 10) : parseInt(yrStr, 10);
+        if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+        const dt = new Date(Date.UTC(year, month - 1, day));
+        if (dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return '';
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        const ny = yrStr.length === 2 ? String(dt.getUTCFullYear()).slice(-2) : String(dt.getUTCFullYear());
+        return `${pad2(dt.getUTCDate())}${sep}${pad2(dt.getUTCMonth() + 1)}${sep}${ny}`;
+      }
+
+      // YYYY-MM-DD or YYYY/MM/DD
+      m = s.match(/^(\d{4})([\/\-])(\d{1,2})\2(\d{1,2})$/);
+      if (m) {
+        const year = parseInt(m[1], 10);
+        const sep = m[2];
+        const month = parseInt(m[3], 10);
+        const day = parseInt(m[4], 10);
+        if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+        const dt = new Date(Date.UTC(year, month - 1, day));
+        if (dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return '';
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        return `${dt.getUTCFullYear()}${sep}${pad2(dt.getUTCMonth() + 1)}${sep}${pad2(dt.getUTCDate())}`;
+      }
+
+      return '';
+    }
+
+    function setRowDateIfEmpty(rowIndex, newDateStr) {
+      if (rowIndex < 0 || rowIndex >= ROWS || !newDateStr) return;
+      if (state.rows[rowIndex].date.trim()) return;
+      state.rows[rowIndex].date = newDateStr;
+      const inputEl = sheetBody.querySelector(`input[data-row="${rowIndex}"][data-field="date"]`);
+      if (inputEl) inputEl.value = newDateStr;
+      saveLocal();
+    }
+
+    function ensureCurrentRowDate(rowIndex) {
+      if (rowIndex > 0 && !state.rows[rowIndex].date.trim() && state.rows[rowIndex - 1].date.trim()) {
+        const next = getNextDateString(state.rows[rowIndex - 1].date);
+        setRowDateIfEmpty(rowIndex, next);
+      }
+    }
+
+    function autoFillNextRowDate(rowIndex) {
+      if (rowIndex >= 0 && rowIndex < ROWS - 1 && state.rows[rowIndex].date.trim()) {
+        const next = getNextDateString(state.rows[rowIndex].date);
+        setRowDateIfEmpty(rowIndex + 1, next);
+      }
+    }
+
+    function renderTable() {
+      monthInput.value = state.month;
+      shopInput.value = state.shop;
+      sheetBody.innerHTML = '';
+
+      for (let i = 0; i < ROWS; i++) {
+        const r = state.rows[i];
+        const tr = document.createElement('tr');
+
+        const tdDate = document.createElement('td');
+        const inDate = document.createElement('input');
+        inDate.type = 'text';
+        inDate.className = 'cell-input cell-date';
+        inDate.value = r.date;
+        inDate.dataset.row = String(i);
+        inDate.dataset.field = 'date';
+        inDate.setAttribute('aria-label', `Row ${i + 1} Date`);
+        inDate.addEventListener('focus', () => {
+          ensureCurrentRowDate(i);
+        });
+        inDate.addEventListener('input', (e) => {
+          state.rows[i].date = e.target.value;
+          saveLocal();
+        });
+        inDate.addEventListener('change', () => {
+          if (state.rows[i].sell.trim() || state.rows[i].cost.trim() || state.rows[i].profit.trim()) {
+            autoFillNextRowDate(i);
+          }
+        });
+        tdDate.appendChild(inDate);
+
+        const tdSell = document.createElement('td');
+        const inSell = document.createElement('input');
+        inSell.type = 'text';
+        inSell.inputMode = 'decimal';
+        inSell.className = 'cell-input cell-num';
+        inSell.value = r.sell;
+        inSell.dataset.row = String(i);
+        inSell.dataset.field = 'sell';
+        inSell.setAttribute('aria-label', `Row ${i + 1} Total Sell`);
+        inSell.addEventListener('focus', () => {
+          ensureCurrentRowDate(i);
+        });
+        inSell.addEventListener('input', (e) => {
+          state.rows[i].sell = e.target.value;
+          autoCalcRowProfit(i);
+          if (e.target.value.trim()) {
+            ensureCurrentRowDate(i);
+            autoFillNextRowDate(i);
+          }
+          saveLocal();
+          updateTotals();
+        });
+        tdSell.appendChild(inSell);
+
+        const tdCost = document.createElement('td');
+        const inCost = document.createElement('input');
+        inCost.type = 'text';
+        inCost.inputMode = 'decimal';
+        inCost.className = 'cell-input cell-num';
+        inCost.value = r.cost;
+        inCost.dataset.row = String(i);
+        inCost.dataset.field = 'cost';
+        inCost.setAttribute('aria-label', `Row ${i + 1} Cost`);
+        inCost.addEventListener('focus', () => {
+          ensureCurrentRowDate(i);
+        });
+        inCost.addEventListener('input', (e) => {
+          state.rows[i].cost = e.target.value;
+          autoCalcRowProfit(i);
+          if (e.target.value.trim()) {
+            ensureCurrentRowDate(i);
+            autoFillNextRowDate(i);
+          }
+          saveLocal();
+          updateTotals();
+        });
+        tdCost.appendChild(inCost);
+
+        const tdProfit = document.createElement('td');
+        const inProfit = document.createElement('input');
+        inProfit.type = 'text';
+        inProfit.inputMode = 'decimal';
+        inProfit.className = 'cell-input cell-num';
+        inProfit.value = r.profit;
+        inProfit.dataset.row = String(i);
+        inProfit.dataset.field = 'profit';
+        inProfit.setAttribute('aria-label', `Row ${i + 1} Profit`);
+        inProfit.addEventListener('focus', () => {
+          ensureCurrentRowDate(i);
+        });
+        inProfit.addEventListener('input', (e) => {
+          state.rows[i].profit = e.target.value;
+          if (e.target.value.trim()) {
+            ensureCurrentRowDate(i);
+            autoFillNextRowDate(i);
+          }
+          saveLocal();
+          updateTotals();
+        });
+        tdProfit.appendChild(inProfit);
+
+        tr.append(tdDate, tdSell, tdCost, tdProfit);
+        sheetBody.appendChild(tr);
+      }
+
+      updateTotals();
+    }
+
+    monthInput.addEventListener('input', (e) => {
+      state.month = e.target.value;
+      saveLocal();
+    });
+
+    shopInput.addEventListener('input', (e) => {
+      state.shop = e.target.value;
+      saveLocal();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    function generateSheetCanvas() {
+      const { totalSell, totalCost, totalProfit } = updateTotals();
+      const W = 1240;
+      const H = 1754;
+      const padX = 64;
+      const topY = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // White page background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 42px Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Daily Cost and Profit Sheet', padX, topY + 42);
+
+      ctx.font = '24px Arial, sans-serif';
+      ctx.fillStyle = '#374151';
+      ctx.textAlign = 'right';
+      const monthLabel = state.month.trim() ? `Month / Year: ${state.month.trim()}` : 'Month / Year: ______________';
+      ctx.fillText(monthLabel, W - padX, topY + 40);
+
+      // Header underline
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(padX, topY + 60);
+      ctx.lineTo(W - padX, topY + 60);
+      ctx.stroke();
+
+      // Table geometry (4 columns)
+      const tableX = padX;
+      const tableW = W - padX * 2;
+      const colDateW = Math.round(tableW * 0.25);
+      const colSellW = Math.round(tableW * 0.26);
+      const colCostW = Math.round(tableW * 0.24);
+      const colProfitW = tableW - colDateW - colSellW - colCostW;
+
+      const x0 = tableX;
+      const x1 = x0 + colDateW;
+      const x2 = x1 + colSellW;
+      const x3 = x2 + colCostW;
+      const x4 = tableX + tableW;
+
+      let y = topY + 84;
+      const headH = 74;
+      const rowH = 43;
+      const footH = 64;
+
+      // Table header bg
+      ctx.fillStyle = '#f3f4f6';
+      ctx.fillRect(x0, y, tableW, headH);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0, y, tableW, headH);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Date', x0 + colDateW / 2, y + headH / 2);
+      ctx.fillText('Total / Sell', x1 + colSellW / 2, y + headH / 2 - 12);
+      ctx.font = 'bold 20px Arial, sans-serif';
+      ctx.fillStyle = '#4b5563';
+      ctx.fillText('(Today)', x1 + colSellW / 2, y + headH / 2 + 16);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.fillText('Cost', x2 + colCostW / 2, y + headH / 2);
+      ctx.fillText('Profit', x3 + colProfitW / 2, y + headH / 2);
+
+      y += headH;
+
+      // 31 body rows
+      ctx.font = '24px Arial, sans-serif';
+      for (let i = 0; i < ROWS; i++) {
+        const r = state.rows[i];
+        if (i % 2 === 1) {
+          ctx.fillStyle = '#fafafa';
+          ctx.fillRect(x0, y, tableW, rowH);
+        }
+
+        // Horizontal border
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, y + rowH);
+        ctx.lineTo(x4, y + rowH);
+        ctx.stroke();
+
+        // Values
+        ctx.fillStyle = '#111827';
+        ctx.textAlign = 'center';
+        if (r.date.trim()) ctx.fillText(r.date.trim(), x0 + colDateW / 2, y + rowH / 2 + 1);
+        ctx.textAlign = 'right';
+        if (r.sell.trim()) ctx.fillText(r.sell.trim(), x2 - 18, y + rowH / 2 + 1);
+        if (r.cost.trim()) ctx.fillText(r.cost.trim(), x3 - 18, y + rowH / 2 + 1);
+        if (r.profit.trim()) ctx.fillText(r.profit.trim(), x4 - 18, y + rowH / 2 + 1);
+
+        y += rowH;
+      }
+
+      // Outer vertical borders
+      const bodyTop = topY + 84 + headH;
+      const bodyBottom = y;
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0, bodyTop); ctx.lineTo(x0, bodyBottom);
+      ctx.moveTo(x4, bodyTop); ctx.lineTo(x4, bodyBottom);
+      ctx.stroke();
+
+      // Footer TOTAL row
+      ctx.fillStyle = '#f3f4f6';
+      ctx.fillRect(x0, y, tableW, footH);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0, y, tableW, footH);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TOTAL', x0 + colDateW / 2, y + footH / 2 + 1);
+      ctx.textAlign = 'right';
+      ctx.fillText(formatTotal(totalSell), x2 - 18, y + footH / 2 + 1);
+      ctx.fillText(formatTotal(totalCost), x3 - 18, y + footH / 2 + 1);
+      ctx.fillText(formatTotal(totalProfit), x4 - 18, y + footH / 2 + 1);
+
+      // Clean full-height column dividers
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, topY + 84); ctx.lineTo(x1, y + footH);
+      ctx.moveTo(x2, topY + 84); ctx.lineTo(x2, y + footH);
+      ctx.moveTo(x3, topY + 84); ctx.lineTo(x3, y + footH);
+      ctx.stroke();
+
+      // Bottom footer text
+      const footTextY = y + footH + 46;
+      ctx.font = '22px Arial, sans-serif';
+      ctx.fillStyle = '#4b5563';
+      ctx.textAlign = 'left';
+      const shopLabel = state.shop.trim() ? `Shop / Name: ${state.shop.trim()}` : 'Shop / Name: ________________________';
+      ctx.fillText(shopLabel, x0, footTextY);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('Created by Jahagir · +9779800961009', x4, footTextY);
+
+      return canvas;
+    }
+
+    function downloadCanvasPng(canvas) {
+      const link = document.createElement('a');
+      link.download = 'hisab-sheet.png';
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    document.getElementById('whatsappBtn').addEventListener('click', async () => {
+      const canvas = generateSheetCanvas();
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast('Could not generate sheet image.');
+          return;
+        }
+        const file = new File([blob], 'hisab-sheet.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Daily Cost & Profit Sheet'
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        downloadCanvasPng(canvas);
+        showToast('Sheet photo saved! Select WhatsApp to send it.');
+      }, 'image/png');
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+      const url = window.location.origin + window.location.pathname;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Daily Cost & Profit Sheet',
+            url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Short link copied!');
+      } catch (e) {
+        const tmp = document.createElement('textarea');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        showToast('Short link copied!');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (!clearConfirmTimer) {
+        clearBtn.textContent = 'Confirm?';
+        clearConfirmTimer = setTimeout(() => {
+          clearBtn.textContent = 'Clear';
+          clearConfirmTimer = null;
+        }, 3500);
+        return;
+      }
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+      clearBtn.textContent = 'Clear';
+      state = { month: '', shop: '', rows: emptyRows() };
+      saveLocal();
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+      renderTable();
+      showToast('All 31 rows cleared.');
+    });
+
+    document.getElementById('sampleBtn').addEventListener('click', () => {
+      state = normalizeState(SAMPLE_DATA);
+      saveLocal();
+      renderTable();
+      showToast('Photo sample entries loaded.');
+    });
+
+    document.getElementById('saveImgBtn').addEventListener('click', () => {
+      const canvas = generateSheetCanvas();
+      downloadCanvasPng(canvas);
+      showToast('1-page photo (hisab-sheet.png) saved!');
+    });
+
+    const monthPicker = document.getElementById('monthPicker');
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function applyMonthDates(year, month1to12) {
+      const pad2 = n => String(n).padStart(2, '0');
+      const yy = String(year).slice(-2);
+      const mm = pad2(month1to12);
+      const daysInMonth = new Date(Date.UTC(year, month1to12, 0)).getUTCDate();
+      const label = `${MONTH_NAMES[month1to12 - 1]} ${year}`;
+
+      state.month = label;
+      monthPicker.value = `${year}-${mm}`;
+
+      for (let i = 0; i < ROWS; i++) {
+        if (i < daysInMonth) {
+          state.rows[i].date = `${pad2(i + 1)}/${mm}/${yy}`;
+        } else if (!state.rows[i].sell.trim() && !state.rows[i].cost.trim() && !state.rows[i].profit.trim()) {
+          state.rows[i].date = '';
+        }
+      }
+
+      saveLocal();
+      renderTable();
+      showToast(`${label}: ${daysInMonth} dates filled!`);
+    }
+
+    const nowDt = new Date();
+    monthPicker.value = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}`;
+
+    monthPicker.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val || !val.includes('-')) return;
+      const [yStr, mStr] = val.split('-');
+      const y = parseInt(yStr, 10);
+      const m = parseInt(mStr, 10);
+      if (y && m >= 1 && m <= 12) applyMonthDates(y, m);
+    });
+
+    document.getElementById('thisMonthBtn').addEventListener('click', () => {
+      const d = new Date();
+      applyMonthDates(d.getFullYear(), d.getMonth() + 1);
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      const base = monthPicker.value && monthPicker.value.includes('-')
+        ? monthPicker.value.split('-').map(Number)
+        : [new Date().getFullYear(), new Date().getMonth() + 1];
+      let y = base[0];
+      let m = base[1] + 1;
+      if (m > 12) { m = 1; y += 1; }
+      applyMonthDates(y, m);
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
