@@ -1,0 +1,11 @@
+{
+  "appId": "com.jahagir.hisabsheet",
+  "appName": "Hisab Sheet",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f3f4f6"
+  }
+}
