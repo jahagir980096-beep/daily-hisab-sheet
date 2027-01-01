@@ -898,6 +898,10 @@
     });
 
     document.getElementById('printBtn').addEventListener('click', () => {
+      if (window.AndroidBridge && typeof window.AndroidBridge.printSheet === 'function') {
+        window.AndroidBridge.printSheet();
+        return;
+      }
       window.print();
     });
 
@@ -1066,8 +1070,24 @@
       document.body.removeChild(link);
     }
 
+    function getPhotoFileName() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `hisab-sheet-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.png`;
+    }
+
     document.getElementById('whatsappBtn').addEventListener('click', async () => {
       const canvas = generateSheetCanvas();
+      if (window.AndroidBridge && typeof window.AndroidBridge.shareImage === 'function') {
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          window.AndroidBridge.shareImage(dataUrl, 'hisab-sheet.png');
+          showToast('Opening WhatsApp / Share...');
+        } catch (err) {
+          showToast('Share failed. Please try Save Photo.');
+        }
+        return;
+      }
       canvas.toBlob(async (blob) => {
         if (!blob) {
           showToast('Could not generate sheet image.');
@@ -1078,7 +1098,7 @@
           try {
             await navigator.share({
               files: [file],
-              title: 'Daily Cost & Profit Sheet'
+              title: 'Daily Cost and Profit Sheet'
             });
             return;
           } catch (err) {
@@ -1091,11 +1111,16 @@
     });
 
     document.getElementById('copyLinkBtn').addEventListener('click', async () => {
-      const url = window.location.origin + window.location.pathname;
+      const isApk = Boolean(window.AndroidBridge);
+      const url = isApk ? 'https://jahagirapp.cloud.run' : (window.location.origin + window.location.pathname);
+      if (isApk && typeof window.AndroidBridge.shareText === 'function') {
+        window.AndroidBridge.shareText('Daily Cost and Profit Sheet', url);
+        return;
+      }
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'Daily Cost & Profit Sheet',
+            title: 'Daily Cost and Profit Sheet',
             url
           });
           return;
@@ -1147,6 +1172,17 @@
 
     document.getElementById('saveImgBtn').addEventListener('click', () => {
       const canvas = generateSheetCanvas();
+      const fileName = getPhotoFileName();
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveImage === 'function') {
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          window.AndroidBridge.saveImage(dataUrl, fileName);
+          showToast('Photo saved to Gallery (Pictures/HisabSheet)!');
+        } catch (err) {
+          showToast('Could not save photo.');
+        }
+        return;
+      }
       downloadCanvasPng(canvas);
       showToast('1-page photo (hisab-sheet.png) saved!');
     });
