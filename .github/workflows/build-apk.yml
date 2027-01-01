@@ -81,6 +81,196 @@ jobs:
           </resources>
           EOF
 
+      - name: Add native Android bridge for Save Photo, WhatsApp Share, and Print/PDF
+        run: |
+          FILE_PATHS="android/app/src/main/res/xml/file_paths.xml"
+          cat > "$FILE_PATHS" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <external-path name="my_images" path="." />
+              <cache-path name="my_cache_images" path="." />
+              <cache-path name="shared_images" path="shared_images/" />
+          </paths>
+          EOF
+
+          MAIN_ACT="android/app/src/main/java/com/jahagir/hisabsheet/MainActivity.java"
+          cat > "$MAIN_ACT" <<'EOF'
+          package com.jahagir.hisabsheet;
+
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+
+          import androidx.core.content.FileProvider;
+
+          import com.getcapacitor.BridgeActivity;
+
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
+                  }
+              }
+
+              public class AndroidBridge {
+                  private final MainActivity activity;
+
+                  AndroidBridge(MainActivity activity) {
+                      this.activity = activity;
+                  }
+
+                  private byte[] decodeBase64Png(String dataUrl) {
+                      String clean = dataUrl;
+                      int comma = clean.indexOf(',');
+                      if (comma >= 0) {
+                          clean = clean.substring(comma + 1);
+                      }
+                      return Base64.decode(clean, Base64.DEFAULT);
+                  }
+
+                  @JavascriptInterface
+                  public void saveImage(String dataUrl, String fileName) {
+                      try {
+                          byte[] bytes = decodeBase64Png(dataUrl);
+                          String safeName = (fileName != null && !fileName.trim().isEmpty())
+                                  ? fileName.trim()
+                                  : ("hisab-sheet-" + System.currentTimeMillis() + ".png");
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                              values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                              values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/HisabSheet");
+                              values.put(MediaStore.Images.Media.IS_PENDING, 1);
+
+                              ContentResolver resolver = activity.getContentResolver();
+                              Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                              if (uri != null) {
+                                  try (OutputStream out = resolver.openOutputStream(uri)) {
+                                      if (out != null) {
+                                          out.write(bytes);
+                                          out.flush();
+                                      }
+                                  }
+                                  values.clear();
+                                  values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                                  resolver.update(uri, values, null, null);
+                              }
+                          } else {
+                              File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "HisabSheet");
+                              if (!dir.exists()) dir.mkdirs();
+                              File outFile = new File(dir, safeName);
+                              try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                  fos.write(bytes);
+                                  fos.flush();
+                              }
+                              Intent scan = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(outFile));
+                              activity.sendBroadcast(scan);
+                          }
+
+                          activity.runOnUiThread(() ->
+                                  Toast.makeText(activity, "Saved to Gallery: Pictures/HisabSheet", Toast.LENGTH_LONG).show()
+                          );
+                      } catch (Exception e) {
+                          activity.runOnUiThread(() ->
+                                  Toast.makeText(activity, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                          );
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void shareImage(String dataUrl, String fileName) {
+                      try {
+                          byte[] bytes = decodeBase64Png(dataUrl);
+                          File cacheDir = new File(activity.getCacheDir(), "shared_images");
+                          if (!cacheDir.exists()) cacheDir.mkdirs();
+                          String safeName = (fileName != null && !fileName.trim().isEmpty())
+                                  ? fileName.trim()
+                                  : "hisab-sheet.png";
+                          File outFile = new File(cacheDir, safeName);
+                          try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                              fos.write(bytes);
+                              fos.flush();
+                          }
+
+                          Uri uri = FileProvider.getUriForFile(
+                                  activity,
+                                  activity.getPackageName() + ".fileprovider",
+                                  outFile
+                          );
+
+                          Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                          shareIntent.setType("image/png");
+                          shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+                          shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                          activity.runOnUiThread(() -> {
+                              Intent chooser = Intent.createChooser(shareIntent, "Share Sheet Photo");
+                              activity.startActivity(chooser);
+                          });
+                      } catch (Exception e) {
+                          activity.runOnUiThread(() ->
+                                  Toast.makeText(activity, "Share failed: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                          );
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void printSheet() {
+                      activity.runOnUiThread(() -> {
+                          try {
+                              WebView webView = activity.getBridge().getWebView();
+                              PrintManager printManager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                              if (printManager != null && webView != null) {
+                                  PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Daily Cost and Profit Sheet");
+                                  PrintAttributes.Builder builder = new PrintAttributes.Builder();
+                                  builder.setMediaSize(PrintAttributes.MediaSize.ISO_A4);
+                                  builder.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                                  printManager.print("Daily Cost and Profit Sheet", adapter, builder.build());
+                              }
+                          } catch (Exception e) {
+                              Toast.makeText(activity, "Print failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void shareText(String title, String text) {
+                      activity.runOnUiThread(() -> {
+                          try {
+                              Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                              shareIntent.setType("text/plain");
+                              shareIntent.putExtra(Intent.EXTRA_SUBJECT, title != null ? title : "Daily Cost and Profit Sheet");
+                              shareIntent.putExtra(Intent.EXTRA_TEXT, text != null ? text : "");
+                              activity.startActivity(Intent.createChooser(shareIntent, "Share Link"));
+                          } catch (Exception e) {
+                              Toast.makeText(activity, "Share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                          }
+                      });
+                  }
+              }
+          }
+          EOF
+
       - name: Build Debug APK
         working-directory: android
         run: |
@@ -102,12 +292,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Daily Cost and Profit Sheet v1.0.0
+          tag_name: v1.0.1
+          name: Daily Cost and Profit Sheet v1.0.1
           body: |
-            Android APK for **Daily Cost and Profit Sheet** (31-row, 4-column editable register).
-            - Live Web Link: https://hisab-sheet.cloud.run
-            - Proper mobile top status bar & bottom navigation bar safe areas
+            Fixed Android APK bugs:
+            - **Save Photo:** Now saves directly to phone Gallery (`Pictures/HisabSheet`) via MediaStore
+            - **WhatsApp Share:** Now opens native Android share sheet with the exact 4-column sheet PNG image via FileProvider
+            - **Print / Save PDF:** Now opens native Android PrintManager (A4 1-page PDF)
+            - **Copy Link:** Uses native Android share sheet
             - Created by Jahagir (+9779800961009)
           files: Daily-Hisab-Sheet.apk
           draft: false
